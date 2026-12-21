@@ -1,0 +1,353 @@
+{
+  "name": "delivery exception workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "delivery-exception 2",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "fb477195-90c2-4e93-abe4-ff71b67c552b",
+      "name": "Webhook",
+      "webhookId": "7a32b461-2337-427b-9229-a6a7de204831"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "acb290ef-510a-41c8-a015-465385c9bbab",
+              "leftValue": "={{ $json.body.delivery_delay_hours }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "b6470cac-2776-4c5e-af39-c8b88509aa36",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d486a27a-8e68-4356-b312-4dabdd336fae",
+              "name": "delivery_id",
+              "value": "={{ $json.body.delivery_id }}",
+              "type": "string"
+            },
+            {
+              "id": "ae499381-3a2d-4991-affd-f60665bef892",
+              "name": "customer_name",
+              "value": "={{ $json.body.customer_name }}",
+              "type": "string"
+            },
+            {
+              "id": "687b42e5-23c4-4b1a-a1c5-67aa9bbe02a2",
+              "name": "email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "196aecab-c39f-4da5-88f4-1043920a7a17",
+              "name": "delay_hours",
+              "value": "={{ $json.body.delivery_delay_hours }}",
+              "type": "string"
+            },
+            {
+              "id": "2a6aada6-fd5c-4137-8000-cd28b39a13d4",
+              "name": "recovery_status",
+              "value": "delayed- recovery require",
+              "type": "string"
+            },
+            {
+              "id": "f7addf8a-7bf8-4317-98ae-761f0071e7b1",
+              "name": "delivery_priority",
+              "value": "high",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "4df222f0-3a49-435e-bbae-6ac001aa45d1",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=delivery_id: {{ $json.delivery_id }}\ncustomer_name:{{ $json.customer_name }}\nemail:{{ $json.email }}\ndelay_hours:{{ $json.delay_hours }}\nrecovery_status:{{ $json.recovery_status }}\ndelivery_priority:{{ $json.delivery_priority }}",
+        "options": {
+          "systemMessage": "You are a delivery recovery specialist. Analyse the delayed delivery and reply in exactly this format:\n\nSeverity: Low, Medium or High\nRecommended Action: one short sentence\nCompensation: e.g. discount, free delivery, or none\nCustomer Message: a polite 2-3 sentence apology addressed to the customer by name"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "597de101-ab16-43b0-b858-f001a497ea45",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        112
+      ],
+      "id": "54fc6be4-689e-4470-a4c5-4dfa8d0acfc7",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "vBI06cr1JeOmjeBs",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1WBIBnIImFqZJjsBVOS7OscrkvCjyZZZdYOQhu7ui4K8/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WBIBnIImFqZJjsBVOS7OscrkvCjyZZZdYOQhu7ui4K8/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "delivery_id": "={{ $('Edit Fields').item.json.delivery_id }}",
+            "customer_name": "={{ $('Edit Fields').item.json.customer_name }}",
+            "email": "={{ $('Edit Fields').item.json.email }}",
+            "delay_hours": "={{ $('Edit Fields').item.json.delay_hours }}",
+            "recovery_status": "={{ $('Edit Fields').item.json.recovery_status }}",
+            "ai_output": "={{ $json.output }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "delivery_id",
+              "displayName": "delivery_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "delay_hours",
+              "displayName": "delay_hours",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recovery_status",
+              "displayName": "recovery_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_output",
+              "displayName": "ai_output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1024,
+        -96
+      ],
+      "id": "fac5d62f-660c-484e-b117-a458f61641c2",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CHjf3TRoedsa3QoP",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Edit Fields').item.json.email }}",
+        "subject": "=update on your delivery{{ $('Edit Fields').item.json.delivery_id }}",
+        "emailType": "text",
+        "message": "={{ $('AI Agent').item.json.output }}",
+        "options": {
+          "appendAttribution": true
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        -96
+      ],
+      "id": "330a2acf-42e8-4345-a14f-63da678e61c2",
+      "name": "Send a message",
+      "webhookId": "3b55d7da-feeb-492b-91d6-add0e434d03d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "drIdGTh7AkPgF0Oe",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "435769cb-77c8-45cf-92ab-8acc3e1acb2e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ab03267b31b81b492f4aee88dea7024fb47f9913c60523dbd30e9c08c4f3ba02"
+  },
+  "nodeGroups": [],
+  "id": "J5kF2RVOzy0cbypO",
+  "tags": []
+}
